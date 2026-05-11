@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <title>Günlük Harcamalar</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 40px; }
+        .container { max-width: 600px; margin: auto; border: 1px solid #ccc; padding: 20px; }
+        h2 { text-align: center; }
+        .input-group { margin-bottom: 15px; }
+        input[type="text"], input[type="number"] { padding: 8px; width: 150px; }
+        button { padding: 8px 15px; cursor: pointer; }
+        .summary { margin-top: 20px; font-weight: bold; }
+        ul { list-style-type: disc; margin-top: 10px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>Günlük Harcamalar</h2>
+
+    <!-- Veri Giriş Formu -->
+    <form method="POST" action="">
+        <div class="input-group">
+            <input type="text" name="aciklama" placeholder="Harcama Açıklaması" required>
+            <input type="number" name="tutar" placeholder="Tutar (TL)" required>
+            <button type="submit" name="ekle">Harcama Ekle</button>
+        </div>
+    </form>
+
+    <?php
+    // Verileri oturumda (session) tutarak geçici bir hafıza oluşturalım
+    session_start();
+
+    if (!isset($_SESSION['harcamalar'])) {
+        $_SESSION['harcamalar'] = [];
+    }
+
+    // Form gönderildiğinde veriyi diziye ekle
+    if (isset($_POST['ekle'])) {
+        $yeniHarcama = [
+            'aciklama' => htmlspecialchars($_POST['aciklama']),
+            'tutar' => (float)$_POST['tutar']
+        ];
+        $_SESSION['harcamalar'][] = $yeniHarcama;
+        
+        echo "<p><em>Harcama eklendi: " . $yeniHarcama['aciklama'] . " (" . $yeniHarcama['tutar'] . " TL)</em></p>";
+    }
+
+    // Toplam hesaplama ve listeleme
+    $toplam = 0;
+    if (!empty($_SESSION['harcamalar'])) {
+        foreach ($_SESSION['harcamalar'] as $h) {
+            $toplam += $h['tutar'];
+        }
+
+        echo "<div class='summary'>Toplam Harcama: " . $toplam . " TL</div>";
+        echo "<ul>";
+        foreach ($_SESSION['harcamalar'] as $h) {
+            echo "<li>" . $h['aciklama'] . " - " . $h['tutar'] . " TL</li>";
+        }
+        echo "</ul>";
+    }
+    ?>
+
+    <!-- Listeyi temizlemek için bir buton -->
+    <form method="POST">
+        <button type="submit" name="temizle" style="background-color: #f44336; color: white; border: none; margin-top: 10px;">Listeyi Temizle</button>
+    </form>
+    
+    <?php
+    if (isset($_POST['temizle'])) {
+        $_SESSION['harcamalar'] = [];
+        header("Location: " . $_SERVER['PHP_SELF']);
+    }
+    ?>
+</div>
+
+</body>
+</html>
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Harcama Takip</title>
+</head>
+<body>
+    <h2>Günlük Harcamalar</h2>
+    
+    <input type="text" id="aciklama" placeholder="Açıklama">
+    <input type="number" id="tutar" placeholder="Tutar">
+    
+    <button onclick="ekle()">Harcama Ekle</button>
+    <button onclick="temizle()">Geçmişi Sil</button>
+    <button onclick="goster()">Harcamaları Listele</button>
+
+    <h3 id="toplam">Toplam: 0 TL</h3>
+    <ul id="liste"></ul>
+
+    <script>
+        // LocalStorage'dan verileri çek veya boş dizi oluştur
+        let harcamalar = JSON.parse(localStorage.getItem("veriler")) || [];
+
+        function ekle() {
+            let aciklama = document.getElementById("aciklama").value;
+            let tutar = document.getElementById("tutar").value;
+
+            // Boş bırakma kontrolü (Alert)
+            if (aciklama == "" || tutar == "") {
+                alert("Lütfen tüm alanları doldurun!");
+                return;
+            }
+
+            // Object oluştur ve Array'e ekle
+            let yeniHarcama = { ad: aciklama, fiyat: Number(tutar) };
+            harcamalar.push(yeniHarcama);
+            
+            // Kaydet ve listeyi yenile
+            localStorage.setItem("veriler", JSON.stringify(harcamalar));
+            goster();
+        }
+
+        function goster() {
+            let liste = document.getElementById("liste");
+            let toplamYazi = document.getElementById("toplam");
+            liste.innerHTML = ""; 
+            let toplam = 0;
+
+            harcamalar.forEach(h => {
+                // CreateElement ile listeye ekle
+                let li = document.createElement("li");
+                li.innerText = h.ad + " - " + h.fiyat + " TL";
+                liste.appendChild(li);
+                toplam += h.fiyat;
+            });
+
+            toplamYazi.innerText = "Toplam: " + toplam + " TL";
+        }
+
+        function temizle() {
+            if(confirm("Tüm geçmişi silmek istediğine emin misin?")) {
+                harcamalar = []; // Diziyi boşalt
+                localStorage.removeItem("veriler"); // Hafızayı sil
+                goster(); // Ekranı güncelle
+            }
+        }
+
+        // Sayfa açıldığında listeyi otomatik getir
+        goster();
+    </script>
+</body>
+</html>
